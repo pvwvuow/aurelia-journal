@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2
+
+- Bosses are recorded on clients that only announce BOSS_KILL, too.
+- Quest names on older Classic clients instead of "quest 12345".
+- Combat log and chat values the game keeps secret are skipped instead of raising an error.
+- More of your own loot messages are recognised (created items in stacks).
+- The Aurelia minimap button has its own gold ring and no longer raises an error while you drag it.
+
 ## 1.0.1
 
 - One round Aurelia button on the minimap (the A with the sun) for all your Aurelia addons. Hover it to see
