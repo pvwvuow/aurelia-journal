@@ -1,10 +1,10 @@
 ## Interface: 11509, 20506, 38002, 50504, 120105, 120107, 16001
 ## Title: Aurelia: Character Journal
 ## Notes: The life story of every character, written by itself: levels, deaths, zones, quests, bosses, loot and your notes. /ajournal
-## Version: 1.0.0
+## Version: 1.0.1
 ## Author: Aurelia
 ## SavedVariables: AureliaJournalDB
-## IconTexture: Interface\Icons\INV_Misc_Book_09
+## IconTexture: Interface\AddOns\AureliaJournal\media\aurelia
 ## AddonCompartmentFunc: AureliaJournal_OnAddonCompartmentClick
 ## X-License: MIT
 ## X-Website: https://github.com/pvwvuow/aurelia-journal
