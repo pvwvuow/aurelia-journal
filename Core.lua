@@ -169,15 +169,19 @@ local function CheckGuild()
   end
 end
 
+local function Thousands(n)
+  local s = tostring(n):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+  s = s:gsub("^,", "")
+  return s
+end
+
 local function CheckGold(silent)
   local m = GetMoney() or 0
   for _, g in ipairs(GOLD) do
     local k = tostring(g)
     if m >= g * 10000 and not cur.stats.gold[k] then
       cur.stats.gold[k] = time()
-      if not silent then
-        ns.Add("other", "First time holding " .. tostring(g):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "") .. " gold")
-      end
+      if not silent then ns.Add("other", "First time holding " .. Thousands(g) .. " gold") end
     end
   end
 end
@@ -284,11 +288,15 @@ f:SetScript("OnEvent", function(self, ev, a1, a2, a3, a4, a5)
   elseif ev == "CHAT_MSG_LOOT" then
     OnLoot(a1)
   elseif ev == "ACHIEVEMENT_EARNED" then
-    local _, name = GetAchievementInfo and GetAchievementInfo(a1)
-    if type(name) == "string" then ns.Add("ach", "Achievement: " .. name) end
+    if GetAchievementInfo then
+      local _, name = GetAchievementInfo(a1)
+      if type(name) == "string" then ns.Add("ach", "Achievement: " .. name) end
+    end
   elseif ev == "NEW_MOUNT_ADDED" then
-    local name = C_MountJournal and C_MountJournal.GetMountInfoByID and C_MountJournal.GetMountInfoByID(a1)
-    if type(name) == "string" then ns.Add("other", "New mount: " .. name) end
+    if C_MountJournal and C_MountJournal.GetMountInfoByID then
+      local name = C_MountJournal.GetMountInfoByID(a1)
+      if type(name) == "string" then ns.Add("other", "New mount: " .. name) end
+    end
   elseif ev == "NEW_PET_ADDED" then
     if C_PetJournal and C_PetJournal.GetPetInfoByPetID then
       local name = select(8, C_PetJournal.GetPetInfoByPetID(a1))
