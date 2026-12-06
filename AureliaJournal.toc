@@ -9,6 +9,7 @@
 ## X-License: MIT
 ## X-Website: https://github.com/pvwvuow/aurelia-journal
 ## X-CF-Name: Character Journal & Death Log: Aurelia
+## X-Curse-Project-ID: 1856681
 ## Category: Roleplay
 
 Kit.lua
