@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3
+
+- The minimap button and the addon list now show the new Aurelia icon: the A with a big sun inside our own
+  gold ring (1.0.2 still carried the old picture).
+
 ## 1.0.2
 
 - Bosses are recorded on clients that only announce BOSS_KILL, too.
