@@ -1,28 +1,50 @@
+<p align="center"><img src="docs/img/cover.jpg" alt="Character Journal & Death Log: Aurelia" width="100%"></p>
+
 # Character Journal & Death Log: Aurelia
 
-The life story of every character, written by itself. Part of the Aurelia family: plain, fast,
-no libraries.
+<img src="docs/img/poster.jpg" alt="poster" width="280" align="right">
 
-## What it records
+**Every character has a story. This addon writes it down.**
 
-- **Levels**: zone and how long each level took (played time)
-- **Deaths**: where, at what level, death count, and on Classic clients who killed you
-- **Zones**: first time you set foot in a zone or dungeon
-- **Quests**: every quest you hand in (hidden by default, one click to show)
-- **Bosses**, **epic loot**, **achievements**, **new mounts and pets** (Retail)
-- **Guild** joins and leaves, **gold** milestones (100, 1,000, 10,000 gold ...)
-- **Your notes**, with date, level and zone
+A travel journal that fills itself: every level, every first step into a new zone, every boss, every
+epic drop, and every death, with where it happened and who did it.
 
-Filter by kind, switch between characters, export everything as text (for a guild post, a
-hardcore memorial, or just to keep).
+## Features
+
+- **Level ups** with the zone and how long each level took
+- **Death log**: where, at what level, and on Classic who killed you. Made for hardcore
+- **First visits** to zones and dungeons, **bosses** defeated, **epic loot**
+- **Quests** handed in, **achievements**, **mounts and pets** (Retail)
+- **Guild** joins and leaves, **gold** milestones
+- **Your own notes**, stamped with date, level and zone
+- Stats line, filters, one journal per character, and a plain-text **export**
+- Optional screenshot at every level up
 
 ## Commands
 
-- `/ajournal` open the journal (also the minimap button and the Retail addon compartment)
-- `/ajournal note <text>` write a note
-- `/ajournal export` everything as plain text
-- `/ajournal minimap` minimap button on/off
+| command | does |
+|---|---|
+| `/ajournal` | opens the journal |
+| `/ajournal note <text>` | writes a note |
 
-Up to 5,000 lines per character are kept (the oldest go first). Right-click a line to delete it.
+## Game versions
 
-MIT licensed. Source: https://github.com/pvwvuow/aurelia-journal
+Retail, Classic Era, the Anniversary and progression Classic realms, and WoW Forever, from one zip.
+
+## Install
+
+CurseForge app, or unzip into `World of Warcraft/<flavor>/Interface/AddOns/`.
+
+<br clear="right">
+
+---
+
+<img src="docs/img/aurelia-logo.png" alt="Aurelia" width="88" align="left">
+
+**Aurelia** is a small family of quiet, well-made addons: Mouse Cursor, Emote Wheel, Bag Notebook,
+Alt Tracker, Addon Profiler, Reset Timers, Recipe Tracker and Character Journal.
+One look, no libraries, no clutter.
+
+<br clear="left">
+
+MIT license.
