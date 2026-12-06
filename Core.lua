@@ -33,6 +33,11 @@ local db, cur
 local lastHit, lastQuestTitle, lastBoss, guildReady
 local selfLoot = {}
 
+local function Str(v)
+  if type(v) ~= "string" or K.Secret(v) or v == "" then return nil end
+  return v
+end
+
 function ns.PlayedNow(c)
   c = c or cur
   if c and c == cur and c.playedTotal and c.playedClock then return c.playedTotal + (GetTime() - c.playedClock) end
@@ -44,7 +49,7 @@ function ns.Add(kind, text, c, level)
   if not c or type(text) ~= "string" or text == "" then return nil end
   local e = { t = time(), k = kind, s = text, lvl = level or (c == cur and UnitLevel("player")) or c.level }
   if c == cur then
-    e.z = GetRealZoneText and GetRealZoneText() or nil
+    e.z = GetRealZoneText and Str(GetRealZoneText()) or nil
     e.p = ns.PlayedNow(c)
   end
   c.entries[#c.entries + 1] = e
@@ -71,6 +76,10 @@ function ns.Delete(c, e)
 end
 
 -- happenings ---------------------------------------------------------------------------------
+local function Zone()
+  return (GetRealZoneText and Str(GetRealZoneText())) or "?"
+end
+
 local function OnLevel(level)
   if type(level) ~= "number" then return end
   cur.level = level
@@ -83,46 +92,59 @@ local function OnLevel(level)
       break
     end
   end
-  local zone = GetRealZoneText and GetRealZoneText() or ""
-  ns.Add("level", format("Reached level %d in %s%s", level, zone, took), cur, level)
+  ns.Add("level", format("Reached level %d in %s%s", level, Zone(), took), cur, level)
   if db.opt.screens and Screenshot then C_Timer.After(1.2, Screenshot) end
 end
 
 local function OnDeath()
   cur.stats.deaths = (cur.stats.deaths or 0) + 1
-  local where = (GetRealZoneText and GetRealZoneText()) or "?"
-  local sub = GetSubZoneText and GetSubZoneText()
-  if sub and sub ~= "" and sub ~= where then where = where .. " (" .. sub .. ")" end
+  local where = Zone()
+  local sub = GetSubZoneText and Str(GetSubZoneText())
+  if sub and sub ~= where then where = where .. " (" .. sub .. ")" end
   local text = "Died in " .. where
   if lastHit and GetTime() - lastHit.t < 10 and lastHit.who then
-    text = text .. ", killed by " .. lastHit.who .. ((lastHit.what and lastHit.what ~= "") and (" (" .. lastHit.what .. ")") or "")
+    text = text .. ", killed by " .. lastHit.who .. (lastHit.what and (" (" .. lastHit.what .. ")") or "")
   end
   ns.Add("death", text .. format("  - death #%d", cur.stats.deaths))
   lastHit = nil
 end
 
 local function OnZone(silent)
-  local z = GetRealZoneText and GetRealZoneText()
-  if type(z) ~= "string" or z == "" or cur.stats.zones[z] then return end
+  local z = GetRealZoneText and Str(GetRealZoneText())
+  if not z or cur.stats.zones[z] then return end
   cur.stats.zones[z] = time()
   if silent then return end
   local inInstance = IsInInstance and IsInInstance()
   ns.Add("zone", (inInstance and "First time in " or "Discovered ") .. z)
 end
 
+local function QuestTitle(questID)
+  if questID and C_QuestLog then
+    if C_QuestLog.GetTitleForQuestID then
+      local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
+      if ok and Str(t) then return t end
+    end
+    if C_QuestLog.GetQuestInfo then
+      local ok, t = pcall(C_QuestLog.GetQuestInfo, questID)
+      if ok and Str(t) then return t end
+    end
+  end
+  return lastQuestTitle
+end
+
 local function OnQuest(questID)
-  local title
-  if C_QuestLog and C_QuestLog.GetTitleForQuestID and questID then title = C_QuestLog.GetTitleForQuestID(questID) end
-  title = title or lastQuestTitle or ("quest " .. tostring(questID or "?"))
+  local title = QuestTitle(questID) or ("quest " .. tostring(questID or "?"))
   lastQuestTitle = nil
   cur.stats.quests = (cur.stats.quests or 0) + 1
   ns.Add("quest", "Completed " .. title)
   if cur.stats.quests % 100 == 0 then ns.Add("other", format("%d quests completed", cur.stats.quests)) end
 end
 
+-- ENCOUNTER_END and BOSS_KILL can both come for one kill: the second one is dropped.
 local function OnBoss(name, success)
   if success ~= 1 and success ~= true then return end
-  if type(name) ~= "string" or K.Secret(name) then return end
+  name = Str(name)
+  if not name then return end
   if lastBoss and lastBoss.name == name and GetTime() - lastBoss.t < 120 then return end
   lastBoss = { name = name, t = GetTime() }
   cur.stats.bosses = (cur.stats.bosses or 0) + 1
@@ -135,12 +157,14 @@ function ns.Quality(link)
   if q then return q end
   local hex = link:match("|c(%x%x%x%x%x%x%x%x)")
   if hex and QHEX[hex:lower()] then return QHEX[hex:lower()] end
-  local _, _, iq = K.ItemInfo(link)
-  return iq
+  local ok, _, _, iq = pcall(K.ItemInfo, link)
+  if ok and type(iq) == "number" then return iq end
+  return nil
 end
 
 local function OnLoot(msg)
-  if type(msg) ~= "string" or K.Secret(msg) then return end
+  msg = Str(msg)
+  if not msg then return end
   local mine = false
   for _, p in ipairs(selfLoot) do
     if msg:match(p) then
@@ -186,15 +210,20 @@ local function CheckGold(silent)
   end
 end
 
+-- Who hit us last (Classic clients; Retail does not let addons read the combat log). Every
+-- value can be secret on newer clients and is skipped then.
 local function OnCombatLog()
   local _, sub, _, _, srcName, _, _, dstGUID, _, _, _, a12, a13 = CombatLogGetCurrentEventInfo()
-  if dstGUID ~= ns.guid then return end
+  if K.Secret(dstGUID) or dstGUID ~= ns.guid then return end
+  sub = Str(sub)
+  if not sub then return end
   if sub == "SWING_DAMAGE" then
-    lastHit = { who = srcName, what = nil, t = GetTime() }
+    lastHit = { who = Str(srcName), what = nil, t = GetTime() }
   elseif sub == "SPELL_DAMAGE" or sub == "SPELL_PERIODIC_DAMAGE" or sub == "RANGE_DAMAGE" then
-    lastHit = { who = srcName, what = a13, t = GetTime() }
+    lastHit = { who = Str(srcName), what = Str(a13), t = GetTime() }
   elseif sub == "ENVIRONMENTAL_DAMAGE" then
-    lastHit = { who = type(a12) == "string" and a12:lower() or "the world", what = nil, t = GetTime() }
+    local kind = Str(a12)
+    lastHit = { who = kind and kind:lower() or "the world", what = nil, t = GetTime() }
   end
 end
 
@@ -240,18 +269,20 @@ f:SetScript("OnEvent", function(self, ev, a1, a2, a3, a4, a5)
     cur.class = class
     cur.race = UnitRace("player")
     cur.level = UnitLevel("player")
-    for _, g in ipairs({ "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_CREATED_SELF" }) do
+    for _, g in ipairs({ "LOOT_ITEM_SELF_MULTIPLE", "LOOT_ITEM_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_PUSHED_SELF",
+      "LOOT_ITEM_CREATED_SELF_MULTIPLE", "LOOT_ITEM_CREATED_SELF" }) do
       local p = K.Pattern(_G[g])
       if p then selfLoot[#selfLoot + 1] = p end
     end
     if fresh then
       OnZone(true)
-      local e = ns.Add("other", format("Journal started at level %d in %s", cur.level or 0, (GetRealZoneText and GetRealZoneText()) or "?"))
+      local e = ns.Add("other", format("Journal started at level %d in %s", cur.level or 0, Zone()))
       if e then e.start = true end
     end
     CheckGold(true)
     K.On(self, "PLAYER_LEVEL_UP", "PLAYER_DEAD", "ZONE_CHANGED_NEW_AREA", "QUEST_TURNED_IN", "QUEST_COMPLETE", "ENCOUNTER_END",
-      "CHAT_MSG_LOOT", "ACHIEVEMENT_EARNED", "NEW_MOUNT_ADDED", "NEW_PET_ADDED", "PLAYER_GUILD_UPDATE", "PLAYER_MONEY", "TIME_PLAYED_MSG")
+      "BOSS_KILL", "CHAT_MSG_LOOT", "ACHIEVEMENT_EARNED", "NEW_MOUNT_ADDED", "NEW_PET_ADDED", "PLAYER_GUILD_UPDATE", "PLAYER_MONEY",
+      "TIME_PLAYED_MSG")
     if not K.retail and CombatLogGetCurrentEventInfo then K.On(self, "COMBAT_LOG_EVENT_UNFILTERED") end
     if ns.CreateMinimap then ns.CreateMinimap() end
     if db.opt.played then C_Timer.After(5, K.RequestPlayed) end
@@ -280,27 +311,29 @@ f:SetScript("OnEvent", function(self, ev, a1, a2, a3, a4, a5)
   elseif ev == "ZONE_CHANGED_NEW_AREA" then
     C_Timer.After(1, function() OnZone(false) end)
   elseif ev == "QUEST_COMPLETE" then
-    lastQuestTitle = GetTitleText and GetTitleText() or nil
+    lastQuestTitle = GetTitleText and Str(GetTitleText()) or nil
   elseif ev == "QUEST_TURNED_IN" then
     OnQuest(a1)
   elseif ev == "ENCOUNTER_END" then
     OnBoss(a2, a5)
+  elseif ev == "BOSS_KILL" then
+    OnBoss(a2, true)
   elseif ev == "CHAT_MSG_LOOT" then
     OnLoot(a1)
   elseif ev == "ACHIEVEMENT_EARNED" then
     if GetAchievementInfo then
       local _, name = GetAchievementInfo(a1)
-      if type(name) == "string" then ns.Add("ach", "Achievement: " .. name) end
+      if Str(name) then ns.Add("ach", "Achievement: " .. name) end
     end
   elseif ev == "NEW_MOUNT_ADDED" then
     if C_MountJournal and C_MountJournal.GetMountInfoByID then
       local name = C_MountJournal.GetMountInfoByID(a1)
-      if type(name) == "string" then ns.Add("other", "New mount: " .. name) end
+      if Str(name) then ns.Add("other", "New mount: " .. name) end
     end
   elseif ev == "NEW_PET_ADDED" then
     if C_PetJournal and C_PetJournal.GetPetInfoByPetID then
       local name = select(8, C_PetJournal.GetPetInfoByPetID(a1))
-      if type(name) == "string" then ns.Add("other", "New pet: " .. name) end
+      if Str(name) then ns.Add("other", "New pet: " .. name) end
     end
   elseif ev == "PLAYER_GUILD_UPDATE" then
     C_Timer.After(1, CheckGuild)
