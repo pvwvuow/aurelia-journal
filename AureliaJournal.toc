@@ -1,0 +1,16 @@
+## Interface: 11509, 20506, 38002, 50504, 120105, 120107, 16001
+## Title: Aurelia: Character Journal
+## Notes: The life story of every character, written by itself: levels, deaths, zones, quests, bosses, loot and your notes. /ajournal
+## Version: 1.0.0
+## Author: Aurelia
+## SavedVariables: AureliaJournalDB
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## AddonCompartmentFunc: AureliaJournal_OnAddonCompartmentClick
+## X-License: MIT
+## X-Website: https://github.com/pvwvuow/aurelia-journal
+## X-CF-Name: Character Journal & Death Log: Aurelia
+## Category: Roleplay
+
+Kit.lua
+Core.lua
+UI.lua
